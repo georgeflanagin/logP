@@ -38,7 +38,7 @@ import math
 # added functions from HPCLIB
 ###
 from urlogger import URLogger
-logfile='./5_parse.log')
+logfile='./5_parse.log'
 try:
     unlink(logfile)
 except:
