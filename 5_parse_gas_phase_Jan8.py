@@ -34,6 +34,40 @@ import os
 import math
 #import cirpy
 
+###
+# added functions from HPCLIB
+###
+
+def all_files_in(s:str, include_hidden:bool=False) -> str:
+    """
+    A generator to cough up the full file names for every
+    file in a directory.
+    """
+    s = expandall(s)
+    for c, d, files in os.walk(s):
+        for f in files:
+            s = os.path.join(c, f)
+            if not include_hidden and is_hidden(s): continue
+            yield s
+
+
+def all_files_like(d:str, partial_name:str) -> str:
+    """
+    A list of all files that match the argument
+    """
+    yield from ( f for f in all_files_in(d) if partial_name in f )
+
+
+
+def expandall(s:str) -> str:
+    """
+    Expand all the user vars into an absolute path name. If the
+    argument happens to be None, it is OK.
+    """
+    return ( s if s is None
+        else os.path.realpath(os.path.abspath(os.path.expandvars(os.path.expanduser(s))))
+
+
 
 # In[2]:
 
@@ -57,8 +91,8 @@ def getFiles():
             if good_file:
             #    print ('found+good file is',good_file )
                 #count_files += 1
-        
-        
+
+
                 filenames.append(files) # add file name to list
                 #print('file= ', file)
                 #print ('filenames= ',filenames)
@@ -67,7 +101,7 @@ def getFiles():
                 mols.append(mol)
            #     print('mols=', mols)
         file_df = pd.DataFrame([], columns =['Molecule', 'Gas', 'Water', 'Octanol'])
-    
+
         mols = list(set(mols)) #remove duplicates
     #print('mols=', mols)
    # mols.type()
@@ -75,10 +109,10 @@ def getFiles():
         file_df=file_df.set_index('Molecule')
     #print ('file_df= ', file_df)
 
-      
+
     #define regex pattern
    # rx_file = re.compile(r'''(?P<mol>\d{4}\D{3}.)-(?P<solvent>.*?)-(?P<func>.*?)-d-(?P<basis>.*?)[-(?P<solvM>.*?)]?.out''')
-    
+
     for file in filenames:
         # search file for regex pattern
         #file_res = rx_file.search(file)re.split('-|\.|Conf|\*|\n',a)
@@ -86,11 +120,11 @@ def getFiles():
         #print('file_res= ', file_res)
         #print("file = ", file)   #Thando
         #save info found in regex search to variables
-        
+
         conf = file_res[1]
         mol = file_res[0]+'conf'+conf
-        
-        
+
+
  #       print ('mol= ',mol)
         solvent = file_res[2]
         #print ('mol= ',mol)
@@ -100,13 +134,13 @@ def getFiles():
         #determine where file goes
         if solvent == 'gas':
             file_df.at[mol, 'Gas'] = file
-           
+
         if solvent == 'water':
             file_df.at[mol, 'Water'] = file
-        
+
         if solvent == '1octanol':
             file_df.at[mol, 'Octanol'] = file
-       
+
 
     return filenames, mols, file_df
 
@@ -211,13 +245,13 @@ colnames = g_feat + w_feat + o_feat
 
 def get_gas_data(string): #
     #Get Final Energy
-    
-    rx_Etot = re.compile(r"""^\s*Final\s*energy\s*is\s*(?P<final_E>-?\d+\.\d+)""",re.MULTILINE | re.VERBOSE) 
+
+    rx_Etot = re.compile(r"""^\s*Final\s*energy\s*is\s*(?P<final_E>-?\d+\.\d+)""",re.MULTILINE | re.VERBOSE)
     Etot_res = rx_Etot.search(string)
     Etot_res = rx_Etot.search(string)
     if Etot_res == None: #Calculation likely failed and has no info.
         gas_data = np.empty(len(g_feat))
-        gas_data[:] = np.nan 
+        gas_data[:] = np.nan
     else: #calculation likely worked and will have all info below
         Etot = float(Etot_res.group('final_E'))
        # print('Final Energy: ', Etot)
@@ -225,7 +259,7 @@ def get_gas_data(string): #
         #Get Nuclear Repulsion
         rx_nuc = re.compile(r'Nuclear Repulsion Energy =\s*(?P<Nuc>\d*?\.\d{3,})', re.MULTILINE)
         nuc_res = rx_nuc.search(string)
-        repulsion = float(nuc_res.group('Nuc')) 
+        repulsion = float(nuc_res.group('Nuc'))
        # print('Repulsion: ', repulsion)
 
 
@@ -233,7 +267,7 @@ def get_gas_data(string): #
         rx_dip = re.compile(r'''Dipole\sMoment\s.Debye.$
     .*\sX\s*?(?P<dipX>.\d+.\d+)\s*\sY\s*?(?P<dipY>.\d+.\d+)\s*\sZ\s*?(?P<dipZ>.\d+.\d+)
     \s*?Tot\s*(?P<dipTot>.\d+.\d+)''', re.MULTILINE)
-        
+
         dip_res = rx_dip.search(string)
         #print("dip_res = ", dip_res)
         dipX = float(dip_res.group('dipX'))
@@ -243,16 +277,16 @@ def get_gas_data(string): #
         #print('Total Dipole Moment: ', dipTot)
 
         #Get HOMO and LUMO
-        rx_orb_LUMO = re.compile(r'''.*?Virtual.*$\s*?(?P<LUMO>-?\d.\d{4})''',re.MULTILINE) 
-        rx_orb_HOMO = re.compile(r'''(?P<HOMO>-\d.-?\d*\n.*)-- Virtual --$\s*?$''',re.MULTILINE) 
+        rx_orb_LUMO = re.compile(r'''.*?Virtual.*$\s*?(?P<LUMO>-?\d.\d{4})''',re.MULTILINE)
+        rx_orb_HOMO = re.compile(r'''(?P<HOMO>-\d.-?\d*\n.*)-- Virtual --$\s*?$''',re.MULTILINE)
         #rx_orb_HOMO = re.compile(r'''(?P<HOMO>-?\d.\d{4}$)-- Virtual --$\s*?$''',re.MULTILINE)
-                                 
+
         orb_res_LUMO = rx_orb_LUMO.search(string)
         orb_res_HOMO = rx_orb_HOMO.search(string)
-     
+
         homo = float(orb_res_HOMO.group('HOMO'))
         lumo = float(orb_res_LUMO.group('LUMO'))
-        
+
         #print('HOMO: ', homo)
         #print('LUMO: ', lumo)
 #-?\d*.\d*\n.*-- Virtual --$
@@ -275,12 +309,12 @@ def get_gas_data(string): #
 
 def get_solv_data(string):
     #Get Final Energy
-    rx_Etot = re.compile(r"""^\s*Final\s*energy\s*is\s*(?P<final_E>-?\d+\.\d+)""",re.MULTILINE | re.VERBOSE) 
+    rx_Etot = re.compile(r"""^\s*Final\s*energy\s*is\s*(?P<final_E>-?\d+\.\d+)""",re.MULTILINE | re.VERBOSE)
     Etot_res = rx_Etot.search(string)
-    
+
     if Etot_res == None: #Calculation likely failed and has no info.
         all_data = np.empty(len(w_feat))
-        all_data[:] = np.nan 
+        all_data[:] = np.nan
     else: #calculation likely worked and will have all info below
         Etot = float(Etot_res.group('final_E'))
        # print('Final Energy: ', Etot)
@@ -288,19 +322,19 @@ def get_solv_data(string):
         #Get Nuclear Repulsion
         rx_nuc = re.compile(r'Nuclear Repulsion Energy =\s*(?P<Nuc>\d*?\.\d{3,})', re.MULTILINE)
         nuc_res = rx_nuc.search(string)
-        repulsion = float(nuc_res.group('Nuc')) 
+        repulsion = float(nuc_res.group('Nuc'))
         #print('Repulsion: ', repulsion)
 
-     
-        
+
+
         #Get HOMO and LUMO
-        rx_orb_LUMO = re.compile(r'''.*?Virtual.*$\s*?(?P<LUMO>-?\d.\d{4})''',re.MULTILINE) 
-        rx_orb_HOMO = re.compile(r'''(?P<HOMO>-\d.-?\d*\n.*)-- Virtual --$\s*?$''',re.MULTILINE) 
+        rx_orb_LUMO = re.compile(r'''.*?Virtual.*$\s*?(?P<LUMO>-?\d.\d{4})''',re.MULTILINE)
+        rx_orb_HOMO = re.compile(r'''(?P<HOMO>-\d.-?\d*\n.*)-- Virtual --$\s*?$''',re.MULTILINE)
         #rx_orb_HOMO = re.compile(r'''(?P<HOMO>-?\d.\d{4}$)-- Virtual --$\s*?$''',re.MULTILINE)
-                                 
+
         orb_res_LUMO = rx_orb_LUMO.search(string)
         orb_res_HOMO = rx_orb_HOMO.search(string)
-     
+
         homo = float(orb_res_HOMO.group('HOMO'))
         lumo = float(orb_res_LUMO.group('LUMO'))
        # print('HOMO: ', homo)
@@ -334,33 +368,33 @@ def get_solv_data(string):
     return all_data
 
 
-# 
+#
 # def harvest(gasFile):
 #     print('Extracting data...')
 #     #Get the gas data
-#     if type(gasFile) == str: #if we have the file it will be a str.  NaN if not.  
-#         gasText = getFileInfo(gasFile)      
+#     if type(gasFile) == str: #if we have the file it will be a str.  NaN if not.
+#         gasText = getFileInfo(gasFile)
 #         gasData = get_gas_data(gasText) # This is a list with the data
 #       #  print(gasData)
 #     else:
 #         #Fill the missing data with NaN
 #         gasData = np.empty(len(g_feat))
-#         gasData[:] = np.nan 
-#         
+#         gasData[:] = np.nan
+#
 #     gasDict = dict(zip(g_feat, gasData)) # make the dict
-#         
-# 
-#     
+#
+#
+#
 #     #combine dictionaries into one
 #     final_dict = {**gasDict}
 #    # print('final_dict',final_dict)
 #     print('Done.')
 #     return final_dict
-# 
-# 
-# 
-# 
-# 
+#
+#
+#
+#
+#
 
 # master_df = pd.DataFrame([], columns =  g_feat )
 # master_df
@@ -370,15 +404,15 @@ def get_solv_data(string):
 #    # print("index=", index)
 #     gasFile = row['Gas']
 #    # print(gasFile)
-#    
+#
 #     print(count, '/', len(mol_list), 'molecules completed.')
 #     print()
 #     #
 #     mol_dict = harvest(gasFile)
 #     #print(" mol_dict= ", mol_dict)
 #     master_df.loc[index] = mol_dict
-#     
-# 
+#
+#
 # master_df.to_csv('lipo-qc-data-sample.csv')
 # master_df
 
@@ -389,27 +423,27 @@ def get_solv_data(string):
 def harvest(gasFile, waterFile, octFile):
    # print('Extracting data...') #Thando
     #Get the gas data
-    if type(gasFile) == str: #if we have the file it will be a str.  NaN if not.  
-        gasText = getFileInfo(gasFile)      
+    if type(gasFile) == str: #if we have the file it will be a str.  NaN if not.
+        gasText = getFileInfo(gasFile)
         gasData = get_gas_data(gasText) # This is a list with the data
       #  print(gasData)
     else:
         #Fill the missing data with NaN
         gasData = np.empty(len(g_feat))
-        gasData[:] = np.nan 
-        
+        gasData[:] = np.nan
+
     gasDict = dict(zip(g_feat, gasData)) # make the dict
-        
+
 #get the water data
     if type(waterFile) == str:
         waterText = getFileInfo(waterFile)
         waterData = get_solv_data(waterText)
     else:
         waterData = np.empty(len(w_feat))
-        waterData[:] = np.nan 
-    
+        waterData[:] = np.nan
+
     waterDict = dict(zip(w_feat, waterData))
-    
+
     #get the octanol data
     if type(octFile) == str:
         octText = getFileInfo(octFile)
@@ -417,9 +451,9 @@ def harvest(gasFile, waterFile, octFile):
     else:
         octData = np.empty(len(o_feat))
         octData[:] = np.nan
-        
+
     octDict = dict(zip(o_feat, octData))
-    
+
     #combine dictionaries into one
     final_dict = {**gasDict, **waterDict, **octDict}
     #print('final_dict',final_dict)
@@ -458,12 +492,12 @@ for index, row in file_df.iterrows():
     #
     mol_dict = harvest(gasFile,waterFile,octFile)
     #print(" mol_dict= ", mol_dict)
-    
+
    # master_df.append(pd.Series(mol_dict, index=master_df.columns[:len(mol_dict)]), ignore_index=True)
     master_df.loc[index] = mol_dict
     # print(count, '/', len(mol_list), 'molecules completed.') #Thando
     # print() #Thando
-    
+
 
 master_df.to_csv('lipo-qc-data-sample.csv')
 #master_df
@@ -503,12 +537,12 @@ str1 = ("\n".join(map(str, qc['Molecule'])))
 
 #for line in str1:
 #mol_res = re.split(r"""(?P<mol>\d{4}.)(?P<conf>\D{4}.)(?P<conf_id>\d{1}.)\n""",str1)
-#mol_res = [re.findall(r'(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)',str1) ] 
+#mol_res = [re.findall(r'(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)',str1) ]
 
 regex = re.compile(r"(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)")
 mol_res = regex.finditer(str1)
 
-#print('mol_res',mol_res) 
+#print('mol_res',mol_res)
 #type(mol_res)
 
 
@@ -523,9 +557,9 @@ for match in mol_res:
 #print('mol_id= ', mol_id)
 #print('conf_id= ', conf_id)
 #type(mol_id)
-#mol_res = [re.findall(r'(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)',str1,re.MULTILINE) ] 
+#mol_res = [re.findall(r'(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)',str1,re.MULTILINE) ]
 
- 
+
 
 
 # In[32]:
@@ -574,7 +608,7 @@ lipo = lipo.rename(index = float, columns={'exp':'logP'})
 #lipo =lipo.set_index('Mol_ID')
 
 #drop rows missing data
-#lipo = lipo.dropna() 
+#lipo = lipo.dropna()
 #lipo
 
 
@@ -597,12 +631,12 @@ all_df.to_csv('../set1_water_oct-output_data_ccsd_3conf_July15_2025.csv')
 #     gasFile = row['Gas']
 #    # print(gasFile)
 #     print('Done.')
-#     
-#     
+#
+#
 #    # mol_dict = harvest(gasFile,waterFile,octFile)
 #     #master_df.loc[index] = mol_dict
 #     print(count, '/', len(mol_list), 'molecules completed.')
-# 
+#
 # # In[10]:
 
 # In[ ]:
@@ -611,14 +645,14 @@ gasFile
 
 
 # if type(gasFile) == str:
-#     gasText = getFileInfo(gasFile) #if we have the file it will be a str.  NaN if not.  
+#     gasText = getFileInfo(gasFile) #if we have the file it will be a str.  NaN if not.
 #     gasData = get_gas_data(gasText) # This is a list with the data
 # else:
 #     gasData = np.empty(len(g_feat))
 #         #Fill the missing data with NaN
-#         
-#     gasData[:] = np.nan 
-#         
+#
+#     gasData[:] = np.nan
+#
 # gasDict = dict(zip(g_feat, gasData)) # make the dict
 
 # gasDict
