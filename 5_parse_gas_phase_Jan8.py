@@ -68,47 +68,61 @@ def expandall(s:str) -> str:
         else os.path.realpath(os.path.abspath(os.path.expandvars(os.path.expanduser(s))))
 
 
+def is_hidden(path:str) -> bool:
+    """
+    returns True if the path is hidden
+    """
+    return True if "/." in path else False
+
+
 
 # In[2]:
 
 
 #count_files = 0
 
+###
+# Globals
+###
+
+# find this pattern at the end of the sentences
+rgx_goodfile=(r'Thank you very much for using Q-Chem.')
+# find this pattern at the end of the sentences to reach the minimum
+rgx_goodfile_min=(r'Successfully converged to a minimum')
+
 def getFiles():
-    filenames = [] # empty list for running list of files
-    mols = [] # empy list for running list of molecules
-    for file in glob.glob('*.out'): # get every .out file in current working directory
+    # empty list for running list of files
+    filenames = []
+    # empty list for running list of molecules
+    mols = []
+
+    global rgx_goodfile, rgx_goodfile_min
+
+    # get every .out file in current working directory
+    for file in all_files_like('.out'):
         files = file
         #find a finish file in the folder
-        with open (file, 'r',errors='ignore') as file:
-            string = file.read() #read the file into a string
-            rgx_goodfile=(r'Thank you very much for using Q-Chem.')# find this pattern at the end of the sentences
-            rgx_goodfile_min=(r'Successfully converged to a minimum')# find this pattern at the end of the sentences to reach the minimum
-            good_file = re.search(rgx_goodfile,string)
-            good_file2 = re.search(rgx_goodfile_min,string)
+        with open (file, 'r', errors='ignore') as file:
+            file_as_string = file.read() #read the file into a string
+            ### DEAD CODE ###
+            # good_file2 = re.search(rgx_goodfile_min, file_as_string)
             # print (good_file2) #Thando
-        #match = re.search(r'word:\w\w\w', str)
-            if good_file:
+            #match = re.search(r'word:\w\w\w', str)
+            #################
+
+            if (good_file:=re.search(rgx_goodfile, file_as_string)):
             #    print ('found+good file is',good_file )
                 #count_files += 1
 
 
                 filenames.append(files) # add file name to list
-                #print('file= ', file)
-                #print ('filenames= ',filenames)
-                mol = files[:9]#File names contain 4 digit ID
-          #      print('mol=', mol)
-                mols.append(mol)
-           #     print('mols=', mols)
+                mols.append(files[:9])
+
         file_df = pd.DataFrame([], columns =['Molecule', 'Gas', 'Water', 'Octanol'])
 
-        mols = list(set(mols)) #remove duplicates
-    #print('mols=', mols)
-   # mols.type()
+        mols = list(set(mols))
         file_df['Molecule'] = mols
         file_df=file_df.set_index('Molecule')
-    #print ('file_df= ', file_df)
-
 
     #define regex pattern
    # rx_file = re.compile(r'''(?P<mol>\d{4}\D{3}.)-(?P<solvent>.*?)-(?P<func>.*?)-d-(?P<basis>.*?)[-(?P<solvM>.*?)]?.out''')
