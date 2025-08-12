@@ -37,6 +37,15 @@ import math
 ###
 # added functions from HPCLIB
 ###
+from urlogger import URLogger
+logfile='./5_parse.log')
+try:
+    unlink(logfile)
+except:
+    pass
+
+logger=URLogger(logfile=logfile)
+
 
 def all_files_in(s:str, include_hidden:bool=False) -> str:
     """
@@ -128,33 +137,17 @@ def getFiles():
    # rx_file = re.compile(r'''(?P<mol>\d{4}\D{3}.)-(?P<solvent>.*?)-(?P<func>.*?)-d-(?P<basis>.*?)[-(?P<solvM>.*?)]?.out''')
 
     for file in filenames:
-        # search file for regex pattern
-        #file_res = rx_file.search(file)re.split('-|\.|Conf|\*|\n',a)
         file_res = re.split('-|\.|Conf|\*|\n',file)
-        #print('file_res= ', file_res)
-        #print("file = ", file)   #Thando
-        #save info found in regex search to variables
 
         conf = file_res[1]
         mol = file_res[0]+'conf'+conf
-
-
- #       print ('mol= ',mol)
         solvent = file_res[2]
-        #print ('mol= ',mol)
 
-       # print('solvent= ',solvent)
-        #print('conf= ',conf)
         #determine where file goes
-        if solvent == 'gas':
-            file_df.at[mol, 'Gas'] = file
-
-        if solvent == 'water':
-            file_df.at[mol, 'Water'] = file
-
-        if solvent == '1octanol':
-            file_df.at[mol, 'Octanol'] = file
-
+        keys={'gas':'Gas', 'water':'Water', '1octanol':'Octanol'}
+        for key in keys:
+            if solvent==key:
+                file_df.at[mol,keys[key]]
 
     return filenames, mols, file_df
 
@@ -176,10 +169,10 @@ filenames, mol_list, file_df= getFiles()
 def getFileInfo(filename):
     with open (filename, 'r',errors='ignore') as file:
         string = file.read() #read the file into a string
-        last_opt = string.rsplit(' Displacement from previous Coordinates is', 1) #split at text, only once.
-        final_string = last_opt[1] #grab second entry from split, is the last opt cycle
+        #split at text, only once.
+        last_opt = string.rsplit(' Displacement from previous Coordinates is', 1)
+    return last_opt[1] #grab second entry from split, is the last opt cycle
 
-    return final_string
 
 
 # In[5]:
