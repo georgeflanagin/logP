@@ -198,8 +198,7 @@ g_feat = [ #list of features we will pull from gas phase Q-chem .out file
 'G-dipX', # X component of dipole vector
 'G-dipY', # Y component of dipole vector
 'G-dipZ', # Z component of dipole vector
-'G-dipTot', # Magnitude of dipole vector
-
+'G-dipTot' # Magnitude of dipole vector
 ]
 
 w_feat = [
@@ -244,7 +243,6 @@ o_feat = [
     'O-SM8-9'
 ]
 colnames = g_feat + w_feat + o_feat
-#print('We will have', len(colnames), 'molecular features in our dataframe') #Thando
 
 
 # In[8]:
@@ -254,7 +252,6 @@ def get_gas_data(string): #
     #Get Final Energy
 
     rx_Etot = re.compile(r"""^\s*Final\s*energy\s*is\s*(?P<final_E>-?\d+\.\d+)""",re.MULTILINE | re.VERBOSE)
-    Etot_res = rx_Etot.search(string)
     Etot_res = rx_Etot.search(string)
     if Etot_res == None: #Calculation likely failed and has no info.
         gas_data = np.empty(len(g_feat))
@@ -375,58 +372,6 @@ def get_solv_data(string):
     return all_data
 
 
-#
-# def harvest(gasFile):
-#     print('Extracting data...')
-#     #Get the gas data
-#     if type(gasFile) == str: #if we have the file it will be a str.  NaN if not.
-#         gasText = getFileInfo(gasFile)
-#         gasData = get_gas_data(gasText) # This is a list with the data
-#       #  print(gasData)
-#     else:
-#         #Fill the missing data with NaN
-#         gasData = np.empty(len(g_feat))
-#         gasData[:] = np.nan
-#
-#     gasDict = dict(zip(g_feat, gasData)) # make the dict
-#
-#
-#
-#     #combine dictionaries into one
-#     final_dict = {**gasDict}
-#    # print('final_dict',final_dict)
-#     print('Done.')
-#     return final_dict
-#
-#
-#
-#
-#
-
-# master_df = pd.DataFrame([], columns =  g_feat )
-# master_df
-# count = 0
-# for index, row in file_df.iterrows():
-#     count += 1
-#    # print("index=", index)
-#     gasFile = row['Gas']
-#    # print(gasFile)
-#
-#     print(count, '/', len(mol_list), 'molecules completed.')
-#     print()
-#     #
-#     mol_dict = harvest(gasFile)
-#     #print(" mol_dict= ", mol_dict)
-#     master_df.loc[index] = mol_dict
-#
-#
-# master_df.to_csv('lipo-qc-data-sample.csv')
-# master_df
-
-# In[10]:
-
-
-
 def harvest(gasFile, waterFile, octFile):
    # print('Extracting data...') #Thando
     #Get the gas data
@@ -482,21 +427,15 @@ def harvest(gasFile, waterFile, octFile):
 # In[34]:
 
 
-master_df = pd.DataFrame([], columns =  g_feat + w_feat + o_feat)
+master_df = pd.DataFrame([], columns = colnames)
 #print("master_df= ", master_df)
 count = 0
 for index, row in file_df.iterrows():
     count += 1
-    #print("****index****=", index)
-    #print("row = ", row)
     gasFile = row['Gas']
-    #print("gasFile = ", gasFile)
     waterFile = row['Water']
-    #print("waterFile = ", waterFile)
     octFile = row['Octanol']
-    #print("octFile= ", octFile )
 
-    #
     mol_dict = harvest(gasFile,waterFile,octFile)
     #print(" mol_dict= ", mol_dict)
 
@@ -538,13 +477,6 @@ qc['O-Gap'] =  qc['O-LUMO']- qc['O-HOMO']
 mol_id = []
 conf_id = []
 str1 = ("\n".join(map(str, qc['Molecule'])))
-#print(str1)
-#mols.apply(', '.join)
-#print (type(str1))
-
-#for line in str1:
-#mol_res = re.split(r"""(?P<mol>\d{4}.)(?P<conf>\D{4}.)(?P<conf_id>\d{1}.)\n""",str1)
-#mol_res = [re.findall(r'(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)',str1) ]
 
 regex = re.compile(r"(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)")
 mol_res = regex.finditer(str1)
@@ -558,14 +490,6 @@ for match in mol_res:
     mol_id.append(mol_idd)
     conf_idd = match.group('conf_id')
     conf_id.append(conf_idd)
-   # print(mol_id)
-    #print(conf_id)
-
-#print('mol_id= ', mol_id)
-#print('conf_id= ', conf_id)
-#type(mol_id)
-#mol_res = [re.findall(r'(?P<mol_id>\d+)(?P<conf>\w+?)(?P<conf_id>\d+)',str1,re.MULTILINE) ]
-
 
 
 
@@ -632,70 +556,5 @@ all_df = qc.merge(lipo, on='Mol_ID', how='left')
 all_df.to_csv('../set1_water_oct-output_data_ccsd_3conf_July15_2025.csv')
 
 
-# count = 0
-# for index, row in file_df.iterrows():
-#     count += 1
-#     gasFile = row['Gas']
-#    # print(gasFile)
-#     print('Done.')
-#
-#
-#    # mol_dict = harvest(gasFile,waterFile,octFile)
-#     #master_df.loc[index] = mol_dict
-#     print(count, '/', len(mol_list), 'molecules completed.')
-#
-# # In[10]:
-
-# In[ ]:
 
 gasFile
-
-
-# if type(gasFile) == str:
-#     gasText = getFileInfo(gasFile) #if we have the file it will be a str.  NaN if not.
-#     gasData = get_gas_data(gasText) # This is a list with the data
-# else:
-#     gasData = np.empty(len(g_feat))
-#         #Fill the missing data with NaN
-#
-#     gasData[:] = np.nan
-#
-# gasDict = dict(zip(g_feat, gasData)) # make the dict
-
-# gasDict
-
-# In[ ]:
-
-
-
-
-
-# In[ ]:
-
-
-
-
-
-# In[ ]:
-
-
-
-
-
-# In[ ]:
-
-
-
-
-
-# In[ ]:
-
-
-
-
-
-# In[ ]:
-
-
-
-
